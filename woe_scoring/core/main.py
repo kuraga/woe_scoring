@@ -339,22 +339,14 @@ class WOETransformer(BaseEstimator, TransformerMixin):
         # Use fitted cat_features if available
         cat_features = getattr(self, "cat_features_", self.cat_features or [])
 
-        # Pre-create all new feature columns
-        for woe_iv in clean_woe_iv_dict:
-            feature = list(woe_iv)[0]
-            new_feature = self.prefix + feature
-            data[new_feature] = np.nan
-            if not self.safe_original_data:
-                features_to_delete.append(feature)
-
         # Apply transformations
         for woe_iv in clean_woe_iv_dict:
             feature = list(woe_iv)[0]
             woe_iv_feature = woe_iv[feature]
             new_feature = self.prefix + feature
 
-            if not woe_iv_feature:
-                continue
+            if not self.safe_original_data:
+                features_to_delete.append(feature)
 
             # Apply bins based on feature type
             if feature in cat_features:
@@ -365,10 +357,10 @@ class WOETransformer(BaseEstimator, TransformerMixin):
                         bin_map[bin_val] = bin_values["woe"]
 
                 # Convert to category first for efficiency with large datasets
-                data.loc[:, new_feature] = data[feature].map(bin_map)
+                data[new_feature] = data[feature].map(bin_map)
             else:
                 # Numerical features - Optimized using pd.cut
-                if len(woe_iv_feature) > 0:
+                if len(data[feature][~pd.isna(data[feature])]) > 0:
                     # Construct bin edges from contiguous intervals
                     # bin_values["bin"] is [min, max]
                     edges = [woe_iv_feature[0]["bin"][0]] + [
@@ -387,17 +379,11 @@ class WOETransformer(BaseEstimator, TransformerMixin):
                         include_lowest=True,
                         ordered=False,
                     )
-
-                    # Convert categorical result to float
-                    if data[new_feature].dtype.name == "category":
-                        data[new_feature] = data[new_feature].astype(float)
-                    else:
-                        data[new_feature] = pd.to_numeric(
-                            data[new_feature], errors="coerce"
-                        )
                 else:
-                    # No bins, everything is NaN (already initialized)
-                    pass
+                    data[new_feature] = np.nan
+
+            # Convert as *we* sometimes produce `category`-typed features (such as ratio)
+            data[new_feature] = data[new_feature].astype(float)
 
             # Handle missing values efficiently
             missing_bin = woe_iv["missing_bin"]

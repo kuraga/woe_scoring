@@ -21,7 +21,8 @@ class TestWOETransformer(unittest.TestCase):
             'numeric4': [ True ] * (n_samples-1) + [ False ],
             'numeric5': [ 3.141 ] * (n_samples-1) + [ None ],
             'categorical1': np.random.choice(['A', 'B', 'C', 'D'], n_samples),
-            'categorical2': np.random.choice(['X', 3.141, True], n_samples)
+            'categorical2': np.random.choice(['X', 3.141, True], n_samples),
+            'categorical3': [ None ] * n_samples
         })
 
         # Create a target variable with binary outcome (0 or 1)
@@ -56,7 +57,7 @@ class TestWOETransformer(unittest.TestCase):
         # Setup the transformer with mock attributes
         self.transformer.feature_names = self.X.columns.tolist()
         self.transformer.num_features = ['numeric1', 'numeric2', 'numeric3', 'numeric4', 'numeric5']
-        self.transformer.cat_features = ['categorical1', 'categorical2']
+        self.transformer.cat_features = ['categorical1', 'categorical2', 'categorical3']
         self.transformer.woe_iv_dict = []
 
     def test_fit(self):
@@ -68,6 +69,7 @@ class TestWOETransformer(unittest.TestCase):
         detected_cat_features = self.transformer.cat_features
         self.assertIn('categorical1', detected_cat_features)
         self.assertIn('categorical2', detected_cat_features)
+        self.assertIn('categorical3', detected_cat_features)
 
         # Check if feature names are set
         self.assertTrue(len(self.transformer.feature_names) > 0)

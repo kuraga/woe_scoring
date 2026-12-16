@@ -564,10 +564,9 @@ def find_cat_features(
 
     for feature in feature_names:
         # Check if it's an object type (strings, etc.)
-        if pd.api.types.is_object_dtype(x[feature]):
-            cat_features.append(feature)
         # Or if it has few unique values (categorical)
-        elif x[feature].nunique() < cat_features_threshold:
+        if pd.api.types.is_object_dtype(x[feature]) \
+                or x[feature].nunique(dropna=False) < cat_features_threshold:
             cat_features.append(feature)
 
     return cat_features
@@ -662,7 +661,18 @@ def _cat_binning(
 
     # Handle missing values
     if len(y[pd.isna(x)]) > 0:
-        if len(bins) < 2:
+        if len(bins) == 0:
+            # Create a new bin for missing values if we don't have one
+            bins.append([])
+            missing_value = "Missing" if data_type == "object" else -1
+            bins[0].append(missing_value)
+            x_copy = x.copy()
+            x_copy[pd.isna(x)] = missing_value
+            event_rates, _ = _bin_event_rates(x_copy, y, bins, cat=True)
+            missing_bin = (
+                "first" if event_rates[0]["bin"][0] in ["Missing", -1] else "last"
+            )
+        elif len(bins) == 1:
             # Create a new bin for missing values if we have only one bin
             bins.append([])
             missing_value = "Missing" if data_type == "object" else -1
@@ -821,7 +831,7 @@ def _num_binning(
     event_rates, _ = _bin_event_rates(x, y, bins)
 
     # Handle edge case where the first bin has no data
-    if pd.isna(event_rates[0]["event_rate"]) and len(event_rates) > 2:
+    if len(event_rates) > 2 and pd.isna(event_rates[0]["event_rate"]):
         del bins[1]
         event_rates, _ = _bin_event_rates(x, y, bins)
 
@@ -829,17 +839,21 @@ def _num_binning(
     if len(y[pd.isna(x)]) > 0:
         na_event_rate = y[pd.isna(x)].sum() / len(y[pd.isna(x)])
 
-        # Special case for when we only have two bins
-        if len(event_rates) == 2:
-            if na_event_rate < event_rates[1]["event_rate"]:
-                x_copy = np.copy(x)
+        # Special cases for when we only have two bins or less
+        if len(event_rates) == 0:
+            x_copy = np.copy(x)
+            x_copy[pd.isna(x)] = 0
+            bins = [-np.inf, np.inf]
+            missing_bin = "first"
+        elif len(event_rates) <= 2:
+            x_copy = np.copy(x)
+            if na_event_rate < event_rates[-1]["event_rate"]:
                 x_copy[pd.isna(x)] = np.amin(x[~pd.isna(x)]) - 1
-                bins = [-np.inf, np.amin(x[~pd.isna(x)])] + bins[1:]
+                bins = [-np.inf, np.amin(x[~pd.isna(x)])] + bins
                 missing_bin = "first"
             else:
-                x_copy = np.copy(x)
                 x_copy[pd.isna(x)] = np.amax(x[~pd.isna(x)]) + 1
-                bins = bins[:2] + [np.amax(x[~pd.isna(x)]), np.inf]
+                bins = bins + [np.amax(x[~pd.isna(x)]), np.inf]
                 missing_bin = "last"
         else:
             # Compare NA event rate with average event rate of first and second half of bins
