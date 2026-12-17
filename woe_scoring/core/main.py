@@ -402,7 +402,7 @@ class WOETransformer(BaseEstimator, TransformerMixin):
         if features_to_delete:
             data = data.drop(columns=features_to_delete)
 
-        return data
+        return data.copy()
 
     def save_to_file(self, file_path: str) -> None:
         """
