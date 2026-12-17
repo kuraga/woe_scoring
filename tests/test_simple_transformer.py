@@ -16,7 +16,11 @@ class TestSimpleTransformer(unittest.TestCase):
         self.X = pd.DataFrame({
             'numeric1': np.random.normal(0, 1, n_samples),
             'numeric2': np.random.uniform(-5, 5, n_samples),
-            'numeric3': [ 3.141 ] * n_samples
+            'numeric3': [ 3.141 ] * n_samples,
+            'numeric4': [ True ] * (n_samples-1) + [ False ],
+            'numeric5': [ 3.141 ] * (n_samples-1) + [ None ],
+            'categorical1': np.random.choice(['A', 'B', 'C', 'D'], n_samples),
+            'categorical2': np.random.choice(['X', 3.141, True], n_samples),
         })
 
         # Create a target variable with binary outcome (0 or 1)
@@ -29,7 +33,7 @@ class TestSimpleTransformer(unittest.TestCase):
             n_jobs=1,
             prefix="WOE_",
             merge_type="chi2",
-            cat_features=[],  # No categorical features
+            cat_features=["categorical1", "categorical2"],
             special_cols=None,
             cat_features_threshold=0,
             diff_woe_threshold=0.05,
@@ -43,7 +47,7 @@ class TestSimpleTransformer(unittest.TestCase):
         self.assertEqual(self.transformer.n_jobs, 1)
         self.assertEqual(self.transformer.prefix, "WOE_")
         self.assertEqual(self.transformer.merge_type, "chi2")
-        self.assertEqual(self.transformer.cat_features, [])
+        self.assertEqual(self.transformer.cat_features, ["categorical1", "categorical2"])
         self.assertIsNone(self.transformer.special_cols)
         self.assertEqual(self.transformer.cat_features_threshold, 0)
         self.assertEqual(self.transformer.diff_woe_threshold, 0.05)

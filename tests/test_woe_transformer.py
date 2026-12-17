@@ -18,9 +18,10 @@ class TestWOETransformer(unittest.TestCase):
             'numeric1': np.random.normal(0, 1, n_samples),
             'numeric2': np.random.uniform(-5, 5, n_samples),
             'numeric3': [ 3.141 ] * n_samples,
+            'numeric4': [ True ] * (n_samples-1) + [ False ],
+            'numeric5': [ 3.141 ] * (n_samples-1) + [ None ],
             'categorical1': np.random.choice(['A', 'B', 'C', 'D'], n_samples),
-            'categorical2': np.random.choice(['X', 'Y', 'Z'], n_samples),
-            'categorical3': ['Y'] * n_samples
+            'categorical2': np.random.choice(['X', 3.141, True], n_samples)
         })
 
         # Create a target variable with binary outcome (0 or 1)
@@ -54,8 +55,8 @@ class TestWOETransformer(unittest.TestCase):
 
         # Setup the transformer with mock attributes
         self.transformer.feature_names = self.X.columns.tolist()
-        self.transformer.num_features = ['numeric1', 'numeric2', 'numeric3']
-        self.transformer.cat_features = ['categorical1', 'categorical2', 'categorical3']
+        self.transformer.num_features = ['numeric1', 'numeric2', 'numeric3', 'numeric4', 'numeric5']
+        self.transformer.cat_features = ['categorical1', 'categorical2']
         self.transformer.woe_iv_dict = []
 
     def test_fit(self):
@@ -67,7 +68,6 @@ class TestWOETransformer(unittest.TestCase):
         detected_cat_features = self.transformer.cat_features
         self.assertIn('categorical1', detected_cat_features)
         self.assertIn('categorical2', detected_cat_features)
-        self.assertIn('categorical3', detected_cat_features)
 
         # Check if feature names are set
         self.assertTrue(len(self.transformer.feature_names) > 0)
@@ -76,6 +76,8 @@ class TestWOETransformer(unittest.TestCase):
         self.assertIn('numeric1', self.transformer.num_features)
         self.assertIn('numeric2', self.transformer.num_features)
         self.assertIn('numeric3', self.transformer.num_features)
+        self.assertIn('numeric4', self.transformer.num_features)
+        self.assertIn('numeric5', self.transformer.num_features)
 
     def test_transform(self):
         """Test the transform method of WOETransformer"""
@@ -202,7 +204,9 @@ class TestWOETransformer(unittest.TestCase):
         test_data = pd.DataFrame({
             'numeric1': [0.5, -0.5],
             'numeric2': [2.0, -2.0],
-            'numeric3': [-1.0, 4.0],
+            'numeric3': [-1.0, 3.0],
+            'numeric4': [-2.0, 2.0],
+            'numeric5': [-3.0, 1.0],
             'categorical1': ['A', 'E'],  # 'E' is a new category
             'categorical2': ['X', 'W'],  # 'W' is a new category
             'categorical3': ['Y', 'Z']   # 'Z' is a new category
