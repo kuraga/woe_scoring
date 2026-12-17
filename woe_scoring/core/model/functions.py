@@ -323,7 +323,7 @@ def generate_sql(
         str: SQL query for model scoring
     """
     # Strip WOE_ prefix from original feature names
-    base_features = [var.replace("WOE_", "") for var in feature_names]
+    base_features = ["\"" + var.replace("WOE_", "") + "\"" for var in feature_names]
 
     factor = points_to_double_odds / np.log(2)
     offset = base_scorecard_points - factor * np.log(odds)
@@ -362,16 +362,16 @@ def generate_sql(
                     .replace("]", ")")
                     .replace(", Missing", "")
                 )
-                sql.append(f" WHEN {base_var} in {bin_str} THEN {bin_info['woe']}")
+                sql.append(f" WHEN \"{base_var}\" in {bin_str} THEN {bin_info['woe']}")
 
             # Handle missing values
             if woe_dict_entry["missing_bin"] == "first":
                 first_bin_woe = woe_dict_entry[base_var][0]["woe"]
-                sql.append(f" WHEN {base_var} IS NULL THEN {first_bin_woe}")
+                sql.append(f" WHEN \"{base_var}\" IS NULL THEN {first_bin_woe}")
                 sql.append(f" ELSE {first_bin_woe}")
             elif woe_dict_entry["missing_bin"] == "last":
                 last_bin_woe = woe_dict_entry[base_var][-1]["woe"]
-                sql.append(f" WHEN {base_var} IS NULL THEN {last_bin_woe}")
+                sql.append(f" WHEN \"{base_var}\" IS NULL THEN {last_bin_woe}")
                 sql.append(f" ELSE {last_bin_woe}")
         else:
             # Numerical feature binning
@@ -379,26 +379,26 @@ def generate_sql(
             # Handle NULL values first
             if woe_dict_entry["missing_bin"] == "first":
                 sql.append(
-                    f" WHEN {base_var} IS NULL THEN {woe_dict_entry[base_var][0]['woe']}"
+                    f" WHEN \"{base_var}\" IS NULL THEN {woe_dict_entry[base_var][0]['woe']}"
                 )
             elif woe_dict_entry["missing_bin"] == "last":
                 sql.append(
-                    f" WHEN {base_var} IS NULL THEN {woe_dict_entry[base_var][-1]['woe']}"
+                    f" WHEN \"{base_var}\" IS NULL THEN {woe_dict_entry[base_var][-1]['woe']}"
                 )
 
             # Handle numeric bins
             for n, bin_info in enumerate(woe_dict_entry[base_var]):
                 if n == 0:
                     sql.append(
-                        f" WHEN {base_var} < {bin_info['bin'][1]} THEN {bin_info['woe']}"
+                        f" WHEN \"{base_var}\" < {bin_info['bin'][1]} THEN {bin_info['woe']}"
                     )
                 elif n == len(woe_dict_entry[base_var]) - 1:
                     sql.append(
-                        f" WHEN {base_var} >= {bin_info['bin'][0]} THEN {bin_info['woe']}"
+                        f" WHEN \"{base_var}\" >= {bin_info['bin'][0]} THEN {bin_info['woe']}"
                     )
                 else:
                     sql.append(
-                        f" WHEN {base_var} >= {bin_info['bin'][0]} AND {base_var} < {bin_info['bin'][1]} "
+                        f" WHEN \"{base_var}\" >= {bin_info['bin'][0]} AND \"{base_var}\" < {bin_info['bin'][1]} "
                         f"THEN {bin_info['woe']}"
                     )
 
