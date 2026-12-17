@@ -360,7 +360,6 @@ def generate_sql(
                     str(bin_info["bin"])
                     .replace("[", "(")
                     .replace("]", ")")
-                    .replace(", -1", "")
                     .replace(", Missing", "")
                 )
                 sql.append(f" WHEN {base_var} in {bin_str} THEN {bin_info['woe']}")
@@ -502,11 +501,7 @@ def _calc_stats_for_feature(
                 for bin_info in feature_woe_iv:
                     _update_result_dict(result_dict, feature, model_results, idx)
                     bin_values = bin_info["bin"]
-                    bin_values_str = [
-                        str(val).replace("-1", "missing") if val == -1 else val
-                        for val in bin_values
-                    ]
-                    result_dict["bin"].append(bin_values_str)
+                    result_dict["bin"].append(bin_values)
                     result_dict["WOE"].append(bin_info["woe"])
                     result_dict["IV"].append(bin_info["iv"])
                     result_dict["percent_of_population"].append(bin_info["pct"])

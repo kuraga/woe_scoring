@@ -357,7 +357,7 @@ class WOETransformer(BaseEstimator, TransformerMixin):
                         bin_map[bin_val] = bin_values["woe"]
 
                 # Convert to category first for efficiency with large datasets
-                data[new_feature] = data[feature].map(bin_map)
+                data[new_feature] = data[feature].astype(str).map(bin_map)
             else:
                 # Numerical features - Optimized using pd.cut
                 if len(data[feature][~pd.isna(data[feature])]) > 0:

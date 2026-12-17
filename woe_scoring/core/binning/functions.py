@@ -591,13 +591,7 @@ def _cat_binning(
 
     missing_bin = None
 
-    # Determine data type
-    try:
-        x = x.astype(float)
-        data_type = "float"
-    except ValueError:
-        x = x.astype(str)
-        data_type = "object"
+    x = x.astype(str)
 
     # Create initial bins from unique non-NA values
     non_na_values = x[~pd.isna(x)]
@@ -663,25 +657,25 @@ def _cat_binning(
     if len(y[pd.isna(x)]) > 0:
         if len(bins) == 0:
             # Create a new bin for missing values if we don't have one
+            missing_value = "Missing"
             bins.append([])
-            missing_value = "Missing" if data_type == "object" else -1
             bins[0].append(missing_value)
             x_copy = x.copy()
             x_copy[pd.isna(x)] = missing_value
             event_rates, _ = _bin_event_rates(x_copy, y, bins, cat=True)
             missing_bin = (
-                "first" if event_rates[0]["bin"][0] in ["Missing", -1] else "last"
+                "first" if event_rates[0]["bin"][0] == "Missing" else "last"
             )
         elif len(bins) == 1:
             # Create a new bin for missing values if we have only one bin
+            missing_value = "Missing"
             bins.append([])
-            missing_value = "Missing" if data_type == "object" else -1
             bins[1].append(missing_value)
             x_copy = x.copy()
             x_copy[pd.isna(x)] = missing_value
             event_rates, _ = _bin_event_rates(x_copy, y, bins, cat=True)
             missing_bin = (
-                "first" if event_rates[0]["bin"][0] in ["Missing", -1] else "last"
+                "first" if event_rates[0]["bin"][0] == "Missing" else "last"
             )
         else:
             # Assign missing values to either first or last bin based on event rate similarity
@@ -698,7 +692,7 @@ def _cat_binning(
                 bin_idx = -1
 
             # Add missing value identifier to the appropriate bin
-            missing_value = "Missing" if data_type == "object" else -1
+            missing_value = "Missing"
             event_rates[bin_idx]["bin"].append(missing_value)
 
             # Update x with the missing value assignment
